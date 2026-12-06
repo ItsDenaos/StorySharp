@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StorySharp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, quick and calm
+   IDEA a phone held up showing the story exactly as your friends will see it
+   PICTURE the 9:16 phone with the finished, live story inside
+   COLOUR white ground, near-black ink, coral record-dot accent, warm grey panel
+   TYPE Figtree 800 + Figtree
+   LAYOUT laptop: phone left, controls right; phone: title, phone, controls */
+:root{color-scheme:light dark;--bg:#fff;--ink:#141414;--mut:#5d5d58;--pan:#f3f2ee;--line:#dedcd6;--acc:#d93a1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121211;--ink:#f1f0ec;--mut:#a3a29c;--pan:#1c1c1a;--line:#33332f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121211;--ink:#f1f0ec;--mut:#a3a29c;--pan:#1c1c1a;--line:#33332f}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.mut{color:var(--mut)}
+button,input,label{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<style>
+.top{padding-bottom:0}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 40px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:0;max-width:48ch}
+</style>
+<div class="wrap">
+<h1>StorySharp</h1>
+<p class="mut">Deja tus fotos en 9:16 y a 1080×1920 antes de subirlas a tu estado, para que WhatsApp no tenga que recortarlas ni ampliarlas. Todo se procesa en tu teléfono: las fotos no se suben a ningún lado.</p>
+</div>
+</header>
+
+<main class="band">
+<style>
+.tool{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.phone{justify-self:center;padding:9px;border-radius:38px;background:#0c0c0c;box-shadow:0 0 0 1px var(--line),0 12px 28px -18px rgba(0,0,0,.5)}
+.scr{position:relative;height:clamp(400px,74svh,720px);aspect-ratio:9/16;border-radius:29px;overflow:hidden;background:#1f1f1f;user-select:none;-webkit-user-select:none}
+.scr.pan{touch-action:none;cursor:grab}
+.scr.pan:active{cursor:grabbing}
+.scr canvas,.scr img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr img{-webkit-user-drag:none}
+.scr.raw img{visibility:hidden}
+.bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px;pointer-events:none}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.45)}
+.bars i.on{background:#fff}
+.tag{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:5px 12px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.busy{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);color:#fff;font-weight:600;padding:16px;text-align:center}
+.busy.on{display:grid}
+.ctl{display:grid;gap:22px;align-content:start;max-width:520px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--mut);padding:0 10px}
+.btn:disabled{opacity:.45;cursor:default}
+.vh:focus-visible+.btn{outline:3px solid var(--acc);outline-offset:2px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 6px;scroll-snap-type:x mandatory}
+.th{flex:none;width:50px;height:89px;padding:0;border-radius:9px;border:2px solid transparent;overflow:hidden;background:var(--pan);cursor:pointer;scroll-snap-align:start}
+.th.on{border-color:var(--acc)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:600;padding:0;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;line-height:1.2;text-align:left;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.g{flex:none;position:relative;width:14px;height:24px;border:2px solid currentColor;border-radius:3px}
+.g::after{content:"";position:absolute;left:1px;right:1px;top:6px;bottom:6px;background:currentColor;border-radius:1px}
+.g.f::after{top:1px;bottom:1px}
+.g.b{background:color-mix(in srgb,currentColor 30%,transparent)}
+.g.k{background:#000}
+.g.w{background:#fff}
+.note{margin:0;font-size:14px;color:var(--mut)}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;align-items:center;gap:12px}
+.row label{font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+output{font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.info{margin:0;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.warn{margin:0;font-size:14px;color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.msg{margin:0;min-height:1.55em;font-weight:600}
+@media (max-width:640px){.tool{grid-template-columns:minmax(0,1fr)}.scr{height:min(62svh,560px)}.ctl{max-width:none}}
+</style>
+<div class="wrap tool">
+  <div class="phone">
+    <div class="scr raw" id="scr">
+      <canvas id="live" aria-hidden="true"></canvas>
+      <img id="res" alt="Vista previa de la historia" draggable="false">
+      <div class="bars" id="bars"></div>
+      <span class="tag" id="tag">Arrastra para mover</span>
+      <div class="busy" id="busy" role="status"></div>
+    </div>
+  </div>
+
+  <section class="ctl" aria-label="Ajustes">
+    <div class="pick">
+      <input class="vh" id="file" type="file" accept="image/*" multiple>
+      <label class="btn pri" for="file" id="pickL">Elegir fotos</label>
+      <span class="mut" id="status">Foto de ejemplo. Elige las tuyas para empezar.</span>
+    </div>
+    <div class="strip" id="strip" hidden></div>
+
+    <fieldset>
+      <legend>Cómo acomodarla</legend>
+      <div class="seg" id="mode">
+        <button type="button" data-m="fill"><span class="g f"></span>Llenar pantalla</button>
+        <button type="button" data-m="blur"><span class="g b"></span>Fondo difuminado</button>
+        <button type="button" data-m="black"><span class="g k"></span>Fondo negro</button>
+        <button type="button" data-m="white"><span class="g w"></span>Fondo blanco</button>
+      </div>
+      <p class="note">Llenar pantalla recorta los bordes. Las otras opciones muestran la foto completa.</p>
+    </fieldset>
+
+    <div class="row" id="zoomRow">
+      <label for="zoom">Acercar</label>
+      <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+      <button type="button" class="btn ghost" id="center">Centrar</button>
+    </div>
+    <div class="row">
+      <label for="sharp">Nitidez</label>
+      <input type="range" id="sharp" min="0" max="100" step="1" value="30">
+      <output id="sharpV" for="sharp">30</output>
+    </div>
+
+    <p class="info" id="info"></p>
+    <p class="warn" id="warn" hidden>Con este acercamiento la foto se amplía más de su tamaño real y puede verse menos nítida.</p>
+
+    <div class="acts">
+      <button type="button" class="btn pri" id="share" hidden>Compartir</button>
+      <button type="button" class="btn" id="save" hidden>Guardar</button>
+      <button type="button" class="btn" id="saveAll" hidden>Guardar todas</button>
+      <button type="button" class="btn ghost" id="remove" hidden>Quitar</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="note" id="hint">Mantén presionada la imagen y toca «Guardar en Fotos».</p>
+  </section>
+</div>
+</main>
+
+<section class="band tips">
+<style>
+.tips{background:var(--pan)}
+.tips .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px 56px}
+.tips h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+.tips p{margin:0;max-width:52ch}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:16px}
+.tips li{position:relative;padding-left:22px}
+.tips li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+@media (max-width:640px){.tips .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap">
+  <div>
+    <h2>Al subirla a tu estado</h2>
+    <p class="mut">WhatsApp siempre vuelve a comprimir los estados, y eso no se puede desactivar. Esta página le entrega la foto ya en el tamaño exacto para que pierda lo menos posible.</p>
+  </div>
+  <ul>
+    <li><b>Compártela directo o súbela desde la galería.</b> Con Compartir, elige WhatsApp y luego «Mi estado». Si la guardaste, en Estados toca la cámara y elígela. No la tomes con la cámara de WhatsApp.</li>
+    <li><b>Usa Wi-Fi.</b> Y revisa que el modo de datos reducidos del iPhone esté apagado.</li>
+    <li><b>Vertical: Llenar pantalla. Horizontal: Fondo difuminado.</b> Así no se corta lo importante ni se amplía de más.</li>
+    <li><b>No reutilices fotos que ya pasaron por WhatsApp.</b> Cada reenvío la comprime otra vez.</li>
+  </ul>
+</div>
+</section>
+
+<script>
+{
+const W=1080,H=1920,MAXS=4096;
+const $=id=>document.getElementById(id);
+const scr=$('scr'),live=$('live'),res=$('res'),busyEl=$('busy');
+live.width=W;live.height=H;
+const lg=live.getContext('2d');
+const off=document.createElement('canvas');off.width=W;off.height=H;
+let items=[],cur=0,sharp=30,dl=null,seq=0,tmr=0,raf=0,drag=null;
+const canWS=typeof navigator.share==='function';
+
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const kill=c=>{c.width=0;c.height=0};
+const say=t=>{$('msg').textContent=t||''};
+const busy=t=>{busyEl.textContent=t||'';busyEl.classList.toggle('on',!!t)};
+const enc=c=>new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
+
+function draw(g,src,sx,sy,sw,sh,dx,dy,dw,dh,fine){
+  let s=src,x=sx,y=sy,w=sw,h=sh;const tmp=[];
+  if(fine){while(w>dw*2&&h>dh*2){const c=mk(w/2,h/2),cg=c.getContext('2d');cg.imageSmoothingQuality='high';cg.drawImage(s,x,y,w,h,0,0,c.width,c.height);tmp.push(c);s=c;x=0;y=0;w=c.width;h=c.height}}
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality=fine?'high':'low';
+  g.drawImage(s,x,y,w,h,dx,dy,dw,dh);
+  tmp.forEach(kill);
+}
+const cover=(sw,sh)=>sw/sh>W/H?[sh*W/H,sh]:[sw,sw*H/W];
+function crop(it){
+  const s=it.work,sw=s.width,sh=s.height;let [cw,ch]=cover(sw,sh);cw/=it.zoom;ch/=it.zoom;
+  const x=Math.max(0,Math.min(sw-cw,it.cx*sw-cw/2)),y=Math.max(0,Math.min(sh-ch,it.cy*sh-ch/2));
+  it.cx=(x+cw/2)/sw;it.cy=(y+ch/2)/sh;return {x,y,cw,ch,sw,sh};
+}
+function blurBg(it,g){
+  if(!it.bg){const s=it.work,[cw,ch]=cover(s.width,s.height),t=mk(27,48);draw(t.getContext('2d'),s,(s.width-cw)/2,(s.height-ch)/2,cw,ch,0,0,27,48,true);const m=mk(108,192),mg=m.getContext('2d');mg.imageSmoothingQuality='high';mg.drawImage(t,0,0,108,192);kill(t);it.bg=m}
+  g.imageSmoothingQuality='high';g.drawImage(it.bg,0,0,W,H);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);
+}
+function sharpen(g,a){
+  const im=g.getImageData(0,0,W,H),d=im.data,s=new Uint8ClampedArray(d),r=W*4;
+  for(let y=1;y<H-1;y++){for(let x=1;x<W-1;x++){const i=y*r+x*4;for(let k=0;k<3;k++){const j=i+k,b=(s[j-r-4]+2*s[j-r]+s[j-r+4]+2*s[j-4]+4*s[j]+2*s[j+4]+s[j+r-4]+2*s[j+r]+s[j+r+4])/16;d[j]=s[j]+a*(s[j]-b)}}}
+  g.putImageData(im,0,0);
+}
+function render(it,g,fine){
+  const s=it.work;
+  if(it.mode==='fill'){const c=crop(it);draw(g,s,c.x,c.y,c.cw,c.ch,0,0,W,H,fine)}
+  else{
+    if(it.mode==='blur')blurBg(it,g);else{g.fillStyle=it.mode==='black'?'#000':'#fff';g.fillRect(0,0,W,H)}
+    const k=Math.min(W/s.width,H/s.height),dw=Math.round(s.width*k),dh=Math.round(s.height*k);
+    draw(g,s,0,0,s.width,s.height,Math.round((W-dw)/2),Math.round((H-dh)/2),dw,dh,fine);
+  }
+  if(fine&&sharp>0)sharpen(g,sharp/100*1.2);
+}
+async function finish(it,c){
+  const tok=it.tok=++seq;
+  render(it,c.getContext('2d'),true);
+  const b=await enc(c);
+  if(tok!==it.tok||!b)return false;
+  if(it.url)URL.revokeObjectURL(it.url);
+  it.blob=b;it.url=URL.createObjectURL(b);it.stale=false;return true;
+}
+function loadImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('decode'))};im.src=u})}
+async function workOf(it){
+  if(it.work)return;
+  const im=await loadImg(it.file);
+  try{
+    const iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(1,MAXS/Math.max(iw,ih)),c=mk(iw*k,ih*k);
+    draw(c.getContext('2d'),im,0,0,iw,ih,0,0,c.width,c.height,true);
+    it.ow=iw;it.oh=ih;it.work=c;
+  }finally{URL.revokeObjectURL(im.src)}
+}
+function free(it){if(it&&it.work&&!it.sample){kill(it.work);it.work=null}}
+
+function makeSample(){
+  const w=2400,h=1800,hz=1080,c=mk(w,h),g=c.getContext('2d');
+  const sk=g.createLinearGradient(0,0,0,hz);sk.addColorStop(0,'#1f3f78');sk.addColorStop(.55,'#c8667a');sk.addColorStop(1,'#ffc98f');g.fillStyle=sk;g.fillRect(0,0,w,hz);
+  g.fillStyle='#fff1d2';g.beginPath();g.arc(1560,880,150,0,7);g.fill();
+  const ridge=(base,amp,col,sd)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,hz);for(let x=0;x<=w;x+=24)g.lineTo(x,base-amp*(.55+.28*Math.sin(x/330+sd)+.12*Math.sin(x/97+sd*2.1)+.05*Math.sin(x/37+sd*4.7)));g.lineTo(w,hz);g.closePath();g.fill()};
+  const hills=()=>{ridge(860,260,'#8a6a9a',1);ridge(960,230,'#56497a',3.2);ridge(1050,170,'#2e2b52',5.4)};
+  hills();
+  const wa=g.createLinearGradient(0,hz,0,h);wa.addColorStop(0,'#f2b48c');wa.addColorStop(1,'#1d2346');g.fillStyle=wa;g.fillRect(0,hz,w,h-hz);
+  g.save();g.globalAlpha=.35;g.translate(0,2*hz);g.scale(1,-1);hills();g.restore();
+  g.fillStyle='rgba(255,241,210,.55)';for(let i=0;i<14;i++){const ww=320-i*18;g.fillRect(1560-ww/2,hz+16+i*34,ww,6)}
+  return {sample:true,name:'ejemplo',work:c,ow:w,oh:h,mode:'blur',zoom:1,cx:.5,cy:.5};
+}
+
+function ui(){
+  const it=items[cur],user=!items[0].sample,fill=it.mode==='fill';
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===it.mode)));
+  $('zoomRow').hidden=!fill;$('zoom').value=it.zoom;
+  scr.classList.toggle('pan',fill);$('tag').hidden=!fill;
+  $('bars').innerHTML=items.slice(0,12).map((_,i)=>`<i class="${i===cur?'on':''}"></i>`).join('');
+  $('strip').innerHTML=items.map((t,i)=>`<button type="button" class="th${i===cur?' on':''}" data-i="${i}" aria-label="Foto ${i+1}">${t.url?`<img src="${t.url}" alt="">`:''}</button>`).join('');
+  $('strip').hidden=items.length<2;
+  $('status').textContent=user?`${items.length} ${items.length===1?'foto':'fotos'}`:'Foto de ejemplo. Elige las tuyas para empezar.';
+  $('pickL').textContent=user?'Agregar fotos':'Elegir fotos';
+  let t=it.ow?`Original ${it.ow}×${it.oh} → 1080×1920`:'';
+  if(it.blob&&!it.pend)t+=` · ${Math.round(it.blob.size/1024)} KB`;
+  $('info').textContent=t;
+  $('warn').hidden=!(fill&&it.work&&crop(it).cw*(it.ow/it.work.width)<W-1);
+  $('save').hidden=!dl;$('save').disabled=!it.blob||!!it.pend;
+  $('share').hidden=!(dl||canWS);$('share').disabled=!it.blob||!!it.pend;
+  $('saveAll').hidden=!dl||!user||items.length<2;$('saveAll').textContent=`Guardar todas (${items.length})`;
+  $('remove').hidden=!user;
+  $('hint').textContent=(dl||canWS)?'Compartir abre el menú del iPhone: elige WhatsApp y luego «Mi estado». Si no aparece, mantén presionada la imagen.':'Mantén presionada la imagen y toca «Guardar en Fotos» o «Compartir».';
+}
+async function finalizeCur(){
+  const it=items[cur];if(!it||!it.work)return;
+  it.pend=true;scr.classList.add('raw');ui();
+  let ok=false;
+  try{ok=await finish(it,live)}catch(e){it.pend=false;say('No se pudo procesar la foto. Prueba con menos fotos a la vez.');ui();return}
+  if(!ok)return;
+  it.pend=false;
+  if(items[cur]===it)res.src=it.url;
+  ui();
+}
+res.addEventListener('load',()=>{if(!items[cur]||!items[cur].pend)scr.classList.remove('raw')});
+const settle=ms=>{clearTimeout(tmr);tmr=setTimeout(()=>{tmr=0;finalizeCur()},ms)};
+const quick=()=>{scr.classList.add('raw');if(!raf)raf=requestAnimationFrame(()=>{raf=0;const it=items[cur];if(it&&it.work)render(it,lg,false)})};
+
+async function open(){
+  const it=items[cur];
+  if(it.url&&!it.stale){res.src=it.url}else scr.classList.add('raw');
+  ui();
+  if(!it.work){busy('Abriendo…');try{await workOf(it)}catch(e){busy();say('No se pudo abrir esta foto.');return}busy()}
+  if(items[cur]!==it){free(it);return}
+  if(it.stale||!it.blob)await finalizeCur();else render(it,lg,true);
+  ui();
+}
+async function select(i){
+  if(i===cur)return;
+  if(tmr){clearTimeout(tmr);tmr=0;await finalizeCur()}
+  const prev=items[cur];cur=i;free(prev);say('');open();
+}
+
+$('file').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  if(tmr){clearTimeout(tmr);tmr=0;await finalizeCur()}
+  if(items[0].sample){kill(items[0].work);items=[]}else free(items[cur]);
+  const start=items.length;let bad=0;say('');
+  for(let n=0;n<fs.length;n++){
+    busy(`Preparando ${n+1} de ${fs.length}…`);
+    const it={file:fs[n],name:fs[n].name,mode:'fill',zoom:1,cx:.5,cy:.5};
+    try{await workOf(it);if(it.ow>it.oh)it.mode='blur';await finish(it,off);items.push(it)}catch(err){bad++}
+    free(it);
+  }
+  busy();
+  if(bad)say(`No se pudo abrir ${bad} ${bad===1?'foto':'fotos'}.`);
+  if(!items.length)items=[makeSample()];
+  cur=Math.min(start,items.length-1);open();
+});
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.th');if(b)select(+b.dataset.i)});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');const it=items[cur];if(!b||it.mode===b.dataset.m)return;it.mode=b.dataset.m;ui();if(it.work){quick();settle(30)}});
+$('zoom').addEventListener('input',e=>{const it=items[cur];it.zoom=+e.target.value;if(it.work){quick();settle(250)}});
+$('center').addEventListener('click',()=>{const it=items[cur];it.zoom=1;it.cx=.5;it.cy=.5;ui();if(it.work){quick();settle(30)}});
+$('sharp').addEventListener('input',e=>{sharp=+e.target.value;$('sharpV').textContent=sharp;items.forEach((t,i)=>{if(i!==cur)t.stale=true});settle(220)});
+$('remove').addEventListener('click',()=>{
+  const it=items[cur];free(it);if(it.url)URL.revokeObjectURL(it.url);items.splice(cur,1);
+  if(!items.length)items=[makeSample()];
+  cur=Math.min(cur,items.length-1);say('');open();
+});
+
+scr.addEventListener('pointerdown',e=>{const it=items[cur];if(!it.work||it.mode!=='fill')return;drag={x:e.clientX,y:e.clientY,moved:false,id:e.pointerId}});
+scr.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved){if(Math.hypot(dx,dy)<5)return;drag.moved=true;try{scr.setPointerCapture(drag.id)}catch(_){}}
+  const it=items[cur],c=crop(it),f=c.cw/scr.clientWidth;
+  it.cx-=dx*f/c.sw;it.cy-=dy*f/c.sh;drag.x=e.clientX;drag.y=e.clientY;quick();
+});
+const up=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m)settle(60)};
+scr.addEventListener('pointerup',up);scr.addEventListener('pointercancel',up);
+
+function fname(it){const b=(it.name||'foto').replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'foto';return `${b}-historia.jpg`}
+function why(e){
+  const c=e&&e.code;
+  if(c==='declined')return 'No se guardó.';
+  if(c==='rate_limited')return 'Espera un momento y vuelve a intentarlo.';
+  if(c==='host_unavailable')return 'Esta app no puede guardar archivos. Mantén presionada la imagen o abre la página en Safari.';
+  if(/^(unavailable|not_granted|capability_disabled|capability_removed)$/.test(c||'')){dl=null;ui()}
+  return 'No se pudo guardar aquí. Mantén presionada la imagen para guardarla.';
+}
+$('save').addEventListener('click',async()=>{
+  const it=items[cur];if(!dl||!it.blob||it.pend)return;
+  try{await dl.save({filename:fname(it),data:it.blob});say('Guardada. Ya puedes subirla a tu estado.')}catch(e){say(why(e))}
+});
+$('share').addEventListener('click',async()=>{
+  const it=items[cur];if(!it.blob||it.pend)return;
+  if(canWS){
+    const f=new File([it.blob],fname(it),{type:'image/jpeg'});
+    try{if(!navigator.canShare||navigator.canShare({files:[f]})){await navigator.share({files:[f]});say('');return}}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  if(!dl){say('Compartir no está disponible aquí. Mantén presionada la imagen y toca «Compartir».');return}
+  try{await dl.save({filename:fname(it),data:it.blob});say('Si se abrió el menú de compartir, elige WhatsApp y luego «Mi estado».')}catch(e){say(why(e))}
+});
+$('saveAll').addEventListener('click',async()=>{
+  if(!dl)return;let n=0,tries=0;
+  for(let i=0;i<items.length;i++){
+    const it=items[i];
+    if(it.stale||!it.blob){busy(`Preparando ${i+1} de ${items.length}…`);try{await workOf(it);await finish(it,i===cur?live:off)}catch(_){}if(i!==cur)free(it);busy()}
+    if(!it.blob)continue;
+    try{await dl.save({filename:fname(it),data:it.blob});n++;tries=0}
+    catch(e){if(e&&e.code==='rate_limited'&&tries++<3){await new Promise(r=>setTimeout(r,1500));i--;continue}say(why(e));return}
+  }
+  say(`Listo: ${n} ${n===1?'foto guardada':'fotos guardadas'}.`);
+});
+
+try{const C=window.claude;if(C&&typeof C.use==='function')Promise.resolve(C.use('downloads')).then(x=>{dl=x||null;ui()},()=>{})}catch(_){}
+
+items=[makeSample()];cur=0;ui();finalizeCur();
+}
+</script>
+</body>
+</html>
