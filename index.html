@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StorySharp</title>
+<meta name="description" content="Deja tus fotos en 9:16 y a 1080×1920 antes de subirlas a tu estado de WhatsApp. Todo se procesa en tu teléfono.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="StorySharp">
+<meta property="og:description" content="Deja tus fotos en 9:16 y a 1080×1920 antes de subirlas a tu estado de WhatsApp.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='1' width='18' height='30' rx='4' fill='%23141414'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23d93a1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -274,10 +281,11 @@ function ui(){
   $('info').textContent=t;
   $('warn').hidden=!(fill&&it.work&&crop(it).cw*(it.ow/it.work.width)<W-1);
   $('save').hidden=!dl;$('save').disabled=!it.blob||!!it.pend;
-  $('share').hidden=!(dl||canWS);$('share').disabled=!it.blob||!!it.pend;
+  const shareOk=canWS||(dl&&!dl.local);
+  $('share').hidden=!shareOk;$('share').disabled=!it.blob||!!it.pend;
   $('saveAll').hidden=!dl||!user||items.length<2;$('saveAll').textContent=`Guardar todas (${items.length})`;
   $('remove').hidden=!user;
-  $('hint').textContent=(dl||canWS)?'Compartir abre el menú del iPhone: elige WhatsApp y luego «Mi estado». Si no aparece, mantén presionada la imagen.':'Mantén presionada la imagen y toca «Guardar en Fotos» o «Compartir».';
+  $('hint').textContent=shareOk?'Compartir abre el menú del iPhone: elige WhatsApp y luego «Mi estado». Si no aparece, mantén presionada la imagen.':dl?'Guardar descarga la foto en 1080×1920. Después súbela a tu estado desde la galería.':'Mantén presionada la imagen y toca «Guardar en Fotos» o «Compartir».';
 }
 async function finalizeCur(){
   const it=items[cur];if(!it||!it.work)return;
@@ -366,7 +374,7 @@ $('share').addEventListener('click',async()=>{
     catch(e){if(e&&e.name==='AbortError')return}
   }
   if(!dl){say('Compartir no está disponible aquí. Mantén presionada la imagen y toca «Compartir».');return}
-  try{await dl.save({filename:fname(it),data:it.blob});say('Si se abrió el menú de compartir, elige WhatsApp y luego «Mi estado».')}catch(e){say(why(e))}
+  try{await dl.save({filename:fname(it),data:it.blob});say(dl.local?'Se descargó la foto. Súbela a tu estado desde la galería.':'Si se abrió el menú de compartir, elige WhatsApp y luego «Mi estado».')}catch(e){say(why(e))}
 });
 $('saveAll').addEventListener('click',async()=>{
   if(!dl)return;let n=0,tries=0;
@@ -380,7 +388,13 @@ $('saveAll').addEventListener('click',async()=>{
   say(`Listo: ${n} ${n===1?'foto guardada':'fotos guardadas'}.`);
 });
 
-try{const C=window.claude;if(C&&typeof C.use==='function')Promise.resolve(C.use('downloads')).then(x=>{dl=x||null;ui()},()=>{})}catch(_){}
+const localDl={local:true,save({filename,data}){
+  const u=URL.createObjectURL(data),a=document.createElement('a');
+  a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),10000);
+  return new Promise(r=>setTimeout(r,400));
+}};
+try{const C=window.claude;if(C&&typeof C.use==='function')Promise.resolve(C.use('downloads')).then(x=>{dl=x||null;ui()},()=>{});else dl=localDl}catch(_){dl=localDl}
 
 items=[makeSample()];cur=0;ui();finalizeCur();
 }
